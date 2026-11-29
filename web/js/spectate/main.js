@@ -203,12 +203,12 @@ function watch(ch) {
   document.querySelector('.tally').textContent = ch.replay ? 'REPLAY' : 'LIVE';
   document.querySelector('.tally').classList.toggle('replay', !!ch.replay);
   if (ch.replay) {
-    if (ch.local) history.replaceState(null, '', './demo' + (debug ? '?debug' : ''));
-    else history.replaceState(null, '', './replay?id=' + encodeURIComponent((ch.meta || replay.meta).id) + (debug ? '&debug' : ''));
+    if (ch.local) setAddress('./demo' + (debug ? '?debug' : ''));
+    else setAddress('./replay?id=' + encodeURIComponent((ch.meta || replay.meta).id) + (debug ? '&debug' : ''));
     showReplayTitle(ch);
     showBar();
   } else {
-    history.replaceState(null, '', './' + encodeURIComponent(ch.id) + (debug ? '?debug' : ''));
+    setAddress('./' + encodeURIComponent(ch.id) + (debug ? '?debug' : ''));
     document.title = `${ch.name} · Soldat TV`;
   }
   if (ch.game === 'reloaded') {
@@ -282,7 +282,7 @@ function showGuide() {
   load171();
   listen();
   renderGuideChat();
-  showTabAddress();
+  guideAddress();
   refresh();
 }
 
@@ -1785,7 +1785,7 @@ async function openReplay(id, listed = null) {
     $('loading').hidden = true;
     $('guide').hidden = false;
     setStatus(e && e.message ? e.message : String(e), true);
-    showTabAddress();
+    guideAddress();
   } finally {
     tuning = false;
   }
@@ -1817,7 +1817,7 @@ function makeReplay(demo, meta, clip = 0) {
       reelClip(h);
       // a match's own highlights: the address is a link to the clip playing (?clip=<n>)
       if (!reelSet && meta && meta.id) {
-        history.replaceState(null, '', './replay?id=' + encodeURIComponent(meta.id) + (h ? `&clip=${r.reel.i + 1}` : '') + (debug ? '&debug' : ''));
+        setAddress('./replay?id=' + encodeURIComponent(meta.id) + (h ? `&clip=${r.reel.i + 1}` : '') + (debug ? '&debug' : ''));
       }
       if (!h) return;
       clearNews();
@@ -1872,7 +1872,7 @@ function makeReloadedReplay(meta, clip = 0, found = () => {}) {
     },
     onClip: (h) => {
       reelClip(h);
-      if (!reelSet) history.replaceState(null, '', './replay?id=' + encodeURIComponent(meta.id) + (h ? `&clip=${r.reel.i + 1}` : '') + (debug ? '&debug' : ''));
+      if (!reelSet) setAddress('./replay?id=' + encodeURIComponent(meta.id) + (h ? `&clip=${r.reel.i + 1}` : '') + (debug ? '&debug' : ''));
       if (!h) return;
       clearNews();
       showClip(h.parts[0]);
@@ -1923,7 +1923,7 @@ async function openReel(ids) {
     $('loading').hidden = true;
     $('guide').hidden = false;
     setStatus(e && e.message ? e.message : String(e), true);
-    showTabAddress();
+    guideAddress();
   } finally {
     tuning = false;
   }
@@ -1978,7 +1978,7 @@ async function reelMatch(step, last = false) {
         watch(reloaded ? { ...replayChannel(got.meta), game: 'reloaded', meta: got.meta } : replayChannel(got.meta));
         if (held) game.leave();
       }
-      history.replaceState(null, '', set.address);
+      setAddress(set.address);
       if (mode !== 'auto') setMode('auto', true);
       replay.playReel(last ? replay.highlights.length - 1 : 0);
       // the one after loads meanwhile
@@ -2785,6 +2785,31 @@ document.addEventListener('drop', (e) => {
 
 const slug = (group) => group.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
+// The browser's Back from a match opened in the guide comes back to the guide: the match's
+// address is an entry of its own over the guide's, and leaving the match goes back to it. A
+// match opened from a link (as the stats page's) has no guide under it: its entry is the page's.
+let onGuide = false;     // the guide shows: the next match's address is a new entry
+let guideBelow = false;  // the guide's entry is under the match's
+function setAddress(url) {
+  if (onGuide && !guideBelow) { history.pushState(null, '', url); guideBelow = true; } else history.replaceState(null, '', url);
+  onGuide = false;
+}
+// the guide shows again: a match opened from it goes back to its entry
+function guideAddress() {
+  if (guideBelow) { guideBelow = false; history.back(); } else showTabAddress();
+  onGuide = true;
+}
+addEventListener('popstate', () => {
+  if (watching) {
+    guideBelow = false;
+    if (reloadedFrame) showGuide(); else game.leave();
+  } else if (!/\/(demo)?$/.test(location.pathname)) {
+    location.reload();   // Forward to the match left: it opens as from a link
+  } else {
+    showTabAddress();
+  }
+});
+
 function showTabAddress() {
   history.replaceState(null, '', (viewer ? './demo' : './') + (debug ? '?debug' : '') + (!viewer && tab ? '#' + slug(tab) : ''));
   document.title = viewer ? TITLES.demo : TITLES.live;
@@ -3060,6 +3085,7 @@ async function boot() {
   renderGuide();
   refreshDemos();
   $('guide').hidden = false;
+  onGuide = !ch && !reelIds;   // a link's match: its entry is the page's
   if (reelIds) await openReel(reelIds);
   else if (ch) await tuneIn(ch);
   else $('loading').hidden = true;
