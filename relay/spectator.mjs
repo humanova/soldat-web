@@ -423,16 +423,18 @@ function serveDemo(req, res, id, ext) {
 
 // ---------------------------------------------------------------- http
 
-// spectate.html as `edit` changes it (`kind` names the edit), built once per version of the file
+// spectate.html as `edit` changes it (`kind` names the edit), built once per version of the file;
+// status: the answer's (404: the page, saying what is not here)
 const pages = new Map();  // kind -> { etag, html, gz }
-function servePage(req, res, kind, edit) {
+function servePage(req, res, kind, edit, status = 200) {
   const file = path.join(ROOT, 'spectate.html');
   fs.stat(file, (err, st) => {
     if (err) { res.writeHead(404, { 'Content-Type': 'text/plain' }).end('not found'); return; }
     const etag = `"${kind}-${st.size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}"`;
-    const headers = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', ETag: etag,
+    const headers = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache',
       'X-Content-Type-Options': 'nosniff', Vary: 'Accept-Encoding' };
-    if (req.headers['if-none-match'] === etag) { res.writeHead(304, headers).end(); return; }
+    if (status === 200) headers.ETag = etag;
+    if (status === 200 && req.headers['if-none-match'] === etag) { res.writeHead(304, headers).end(); return; }
     let page = pages.get(kind);
     if (!page || page.etag !== etag) {
       const html = edit(fs.readFileSync(file, 'utf8'));
@@ -443,7 +445,7 @@ function servePage(req, res, kind, edit) {
     if (gzip) headers['Content-Encoding'] = 'gzip';
     const body = gzip ? page.gz : page.html;
     headers['Content-Length'] = body.length;
-    res.writeHead(200, headers);
+    res.writeHead(status, headers);
     res.end(req.method === 'HEAD' ? undefined : body);
   });
 }
@@ -495,10 +497,12 @@ const server = http.createServer((req, res) => {
     serveDemo(req, res, demo[1], demo[2]);
     return;
   }
-  // a recorded match: /replay?id=<demo>
+  // a recorded match: /replay?id=<demo>; one not here (gone to Hugging Face, or never) a 404, the
+  // page saying so, or search engines keep its address as an empty page
   if (url.pathname === '/replay') {
     const demo = recordings && url.searchParams.get('id') ? recordings.list({ id: url.searchParams.get('id') })[0] : null;
-    servePageFor(req, res, demo && demo.game);
+    if (demo) servePageFor(req, res, demo.game);
+    else servePage(req, res, 'missing', (html) => html, 404);
     return;
   }
   // the demo player's own address: the page, with the player's title and description for search
@@ -517,12 +521,13 @@ const server = http.createServer((req, res) => {
     res.end(req.method === 'HEAD' ? undefined : bytes);
     return;
   }
-  // the game a Reloaded server is watched in (reloaded/web), shown in the page
+  // the game a Reloaded server is watched in (reloaded/web), shown in the page; not a page for
+  // search engines to list (a black canvas to them)
   if (RELOADED_WEB && (url.pathname === '/reloaded' || url.pathname.startsWith('/reloaded/'))) {
     let file;
     try { file = decodeURIComponent(url.pathname.slice('/reloaded'.length)); } catch (_) { res.writeHead(400).end(); return; }
     if (file === '' || file.endsWith('/')) file += (file ? '' : '/') + 'index.html';
-    serveStatic(RELOADED_WEB, req, res, { file });
+    serveStatic(RELOADED_WEB, req, res, { file, headers: { 'X-Robots-Tag': 'noindex' } });
     return;
   }
   // a server's own address (/<id>): the page, tuned in to it

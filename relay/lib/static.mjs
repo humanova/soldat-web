@@ -15,7 +15,7 @@ const COMPRESSIBLE = new Set(['.html', '.js', '.mjs', '.css', '.json', '.wasm', 
 const gzCache = new Map();
 
 // opts.index: file served for "/" (default index.html); opts.hidden: paths that are not served;
-// opts.file: the file to serve instead of the one the address names
+// opts.file: the file to serve instead of the one the address names; opts.headers: more headers
 export function serveStatic(ROOT, req, res, opts = {}) {
   let urlPath;
   try { urlPath = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch (_) { res.writeHead(400).end(); return; }
@@ -34,6 +34,7 @@ export function serveStatic(ROOT, req, res, opts = {}) {
       'Cache-Control': urlPath.startsWith('/assets/') ? 'public, max-age=86400' : 'no-cache',
       'Cross-Origin-Resource-Policy': 'same-origin',
       'X-Content-Type-Options': 'nosniff',
+      ...opts.headers,
     };
     const etag = `"${st.size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}"`;
     headers.ETag = etag;
