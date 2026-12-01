@@ -85,6 +85,10 @@ kbd { display: inline-block; min-width: 1.7em; padding: 0 .35em; background: var
   background: var(--green); color: #fff; font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap; }
 .play-link:hover { background: var(--green-hi); }
 .play-link svg { width: 12px; height: 12px; }
+/* Agent Arena (soldat.live/arena): a section of its own, in green, with its robot gostek */
+.tab.arena-tab { gap: 8px; color: var(--green-text); box-shadow: inset 0 2px 0 var(--green); }
+.tab.arena-tab:hover { color: #fff; }
+.arena-ic { flex: none; width: 24px; height: 16px; }
 .viewer .listing-head h1 { flex: none; white-space: nowrap; }
 /* its line next to the title: one line where it fits, wrapped on narrower screens */
 @media (min-width: 1100px) { .viewer .listing-head .summary { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
@@ -594,11 +598,18 @@ kbd { display: inline-block; min-width: 1.7em; padding: 0 .35em; background: var
 }
 @media (max-width: 560px) {
   .tab { padding: 0 12px; font-size: 15px; }
+  .arena-tab .long { display: none; }
   .play-link { margin-right: 8px; padding: 4px 10px; }
 }
 /* phones: the logo is its icon and the TV badge, so that the bar fits */
 @media (max-width: 420px) {
   .tabs .logo-word { display: none; }
+  /* and the Arena tab's icon and Play's word left out */
+  .tab { padding: 0 9px; }
+  .tab.logo { padding-left: 8px; }
+  .arena-ic { display: none; }
+  .play-link { gap: 0; padding: 6px 9px; font-size: 0; }
+  .play-link svg { width: 13px; height: 13px; }
   .columns { display: none; }
   .channel { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 11px 6px 11px 8px; }
   .channel .ch-map, .channel .ch-mode { display: none; }
@@ -608,6 +619,8 @@ kbd { display: inline-block; min-width: 1.7em; padding: 0 .35em; background: var
   .ch-sub { display: block; }
   .listing-head { flex-wrap: wrap; }
 }
+/* the smallest phones (320 px): tighter tabs still */
+@media (max-width: 340px) { .tab { padding: 0 6px; } }
 /* phones and small tablets held sideways: tighter bars, bigger touch targets */
 @media (max-height: 520px) {
   .topbar { padding-top: 4px; padding-bottom: 6px; }
