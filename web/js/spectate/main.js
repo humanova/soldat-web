@@ -262,6 +262,8 @@ function clearNews() {
 }
 
 function showGuide() {
+  // a match the stats page opened (in this tab): leaving it goes back there, not to the guide
+  if (fromStats) { fromStats = false; history.back(); return; }
   stopReconnect();
   closeReloaded();
   watching = null;
@@ -2790,6 +2792,14 @@ const slug = (group) => group.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 // match opened from a link (as the stats page's) has no guide under it: its entry is the page's.
 let onGuide = false;     // the guide shows: the next match's address is a new entry
 let guideBelow = false;  // the guide's entry is under the match's
+let fromStats = (() => { // the stats page's entry is under the match's (its Watch links)
+  try {
+    const r = new URL(document.referrer);
+    return r.origin === location.origin && r.pathname.startsWith('/stats') && history.length > 1;
+  } catch (_) { return false; }
+})();
+// come back to by Forward, from the browser's cache: the match was left, so it opens again
+addEventListener('pageshow', (e) => { if (e.persisted && !fromStats && /\/replay$/.test(location.pathname)) location.reload(); });
 function setAddress(url) {
   if (onGuide && !guideBelow) { history.pushState(null, '', url); guideBelow = true; } else history.replaceState(null, '', url);
   onGuide = false;
