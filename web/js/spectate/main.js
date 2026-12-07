@@ -1493,15 +1493,9 @@ async function trimPicture(url) {
   return { url: URL.createObjectURL(blob), width: Math.round(out.width * KILL_SCALE), height: Math.round(out.height * KILL_SCALE) };
 }
 
-const pictureUrls = new Map();
-function interfacePicture(file) {
-  if (!pictureUrls.has(file)) {
-    const pack = game.archives.get('soldat/soldat.smod');
-    const entry = pack && pack.get(`interface-gfx/${file}.png`);
-    pictureUrls.set(file, entry && entry.data ? URL.createObjectURL(new Blob([entry.data], { type: 'image/png' })) : '');
-  }
-  return pictureUrls.get(file);
-}
+// the game's interface pictures the page shows (web/gfx: soldat.smod's interface-gfx guns and
+// grenades), there for a Soldat Reloaded match too, with no 1.7.1 game loaded
+const interfacePicture = (file) => `/gfx/${file}.png`;
 
 let cardKey = '';
 function renderCard(s) {
