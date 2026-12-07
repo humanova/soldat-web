@@ -262,8 +262,6 @@ function clearNews() {
 }
 
 function showGuide() {
-  // a match the stats page opened (in this tab): leaving it goes back there, not to the guide
-  if (fromStats) { fromStats = false; history.back(); return; }
   stopReconnect();
   closeReloaded();
   watching = null;
@@ -577,7 +575,13 @@ $('zoom-out').addEventListener('click', () => setZoom(zoom + 0.25));
 $('roster-btn').addEventListener('click', () => toggleRoster());
 $('chat-btn').addEventListener('click', () => toggleChat());
 $('tvchat-btn').addEventListener('click', () => toggleTvChat());
-$('back').addEventListener('click', () => { if (reloadedFrame) showGuide(); else game.leave(); });
+// Back from a match the stats page opened (in this tab) goes back there, not to the guide; the
+// match ending or failing on its own still shows the guide (and what went wrong)
+$('back').addEventListener('click', () => {
+  if (fromStats) history.back();
+  else if (reloadedFrame) showGuide();
+  else game.leave();
+});
 $('fullscreen').addEventListener('click', toggleFullscreen);
 
 // ---------- sound: the game's volume (snd_volume, 0-100); muting keeps the chosen volume
@@ -2799,7 +2803,7 @@ let fromStats = (() => { // the stats page's entry is under the match's (its Wat
   } catch (_) { return false; }
 })();
 // come back to by Forward, from the browser's cache: the match was left, so it opens again
-addEventListener('pageshow', (e) => { if (e.persisted && !fromStats && /\/replay$/.test(location.pathname)) location.reload(); });
+addEventListener('pageshow', (e) => { if (e.persisted && /\/replay$/.test(location.pathname)) location.reload(); });
 function setAddress(url) {
   if (onGuide && !guideBelow) { history.pushState(null, '', url); guideBelow = true; } else history.replaceState(null, '', url);
   onGuide = false;
