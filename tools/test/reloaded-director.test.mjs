@@ -61,3 +61,36 @@ test('a kill: the victim is dead, the killer is worth following', () => {
   assert.equal(d.teams.has(2), false);
   assert.notEqual(d.pickNow(8500), 2);
 });
+
+test('a carrier waiting for their own flag to come back is left for a fight elsewhere', () => {
+  const d = new ReloadedDirector();
+  const { Alpha, Bravo } = E.Team;
+  const { Alpha_Flag, Bravo_Flag } = E.Thing_Kind;
+  // soldier 0 (alpha) home with bravo's flag; soldier 1 (bravo) far off with alpha's, chased by
+  // soldier 2 (alpha) and shot at, soldier 3 (bravo) there too
+  const at = (t, shoot) => d.seeFrame(frame({
+    0: { team: Alpha, pos: [0, 0] },
+    1: { team: Bravo, pos: [8000 + t / 10, 0], fire: shoot }, 2: { team: Alpha, pos: [7700 + t / 10, 0], fire: shoot },
+    3: { team: Bravo, pos: [8200 + t / 10, 100] },
+  }, [{ kind: Alpha_Flag, holder: 1, pos: [8000 + t / 10, 0] }, { kind: Bravo_Flag, holder: 0, pos: [0, 0] }]), [], 31, t);
+  at(0, false);
+  d.target = 1;
+  d.since = 0;
+  let t = 0;
+  for (; t <= 12_000; t += 500) { at(t, t % 1000 === 0); if (d.pickNow(t) !== 1) break; }
+  assert.ok(t <= 8000, `still on the waiting carrier at ${t} ms`);
+  assert.notEqual(d.target, 1);
+});
+
+test('a carrier who can score is kept, though alone and still', () => {
+  const d = new ReloadedDirector();
+  const { Alpha, Bravo } = E.Team;
+  const { Alpha_Flag, Bravo_Flag } = E.Thing_Kind;
+  const at = (t) => d.seeFrame(frame({
+    0: { team: Alpha, pos: [400, 0] }, 1: { team: Bravo, pos: [8000, 0], fire: true }, 2: { team: Alpha, pos: [7800, 0], fire: true },
+  }, [{ kind: Alpha_Flag, holder: null, pos: [0, 0] }, { kind: Bravo_Flag, holder: 0, pos: [400, 0] }]), [], 31, t);
+  at(0);
+  d.target = 1;
+  d.since = 0;
+  for (let t = 0; t <= 12_000; t += 500) { at(t); assert.equal(d.pickNow(t), 1); }
+});

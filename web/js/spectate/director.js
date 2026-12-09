@@ -37,6 +37,9 @@ const HURT_MS = 2000;
 const KILLS_MS = 8000;
 const ENGAGE_X = 600, ENGAGE_Y = 350;  // enemies this close fight each other
 const NEAR = 700;             // players this close are a crowd
+const WAITING_MS = 3000;      // a carrier who can't score, alone and about the same spot this long waits
+const WAIT_SPOT = 400;        // (about the same spot: this close)
+const BASE_NEAR = 80;         // a flag this close to where it rests most is home
 
 export class Director {
   constructor() {
@@ -46,6 +49,27 @@ export class Director {
     this.since = 0;
     this.why = '';             // why the last switch (for a look at what it does)
     this.lastKill = { killer: 0, victim: 0, at: 0 };
+    this.rests = new Map();    // style -> Map('x,y' in 20s -> picks the flag lay there): its base
+    this.spots = new Map();    // slot -> { x, y, at }: where a player has been about since `at`
+  }
+
+  // where a flag rests most (its base), as seen at the picks; null: not seen lying yet
+  base(style) {
+    const r = this.rests.get(style);
+    if (!r) return null;
+    let top = null, most = 0;
+    for (const [k, n] of r) if (n > most) { most = n; top = k; }
+    if (!top) return null;
+    const [x, y] = top.split(',').map((v) => v * 20);
+    return { x, y };
+  }
+
+  // a flag at home: lying, where it rests most (or lying, base not known yet)
+  home(style) {
+    const f = this.flags.get(style);
+    if (!f || f.holder) return false;
+    const b = this.base(style);
+    return !b || Math.hypot(f.x - b.x, f.y - b.y) < BASE_NEAR;
   }
 
   player(slot) {
@@ -128,15 +152,16 @@ export class Director {
   score(slot, team, players, now) {
     const p = this.players.get(slot);
     if (!p || !p.seen || p.dead) return null;
-    let s = 1, fight = 0;
+    let s = 1, fight = 0, foes = 0;
     const enemy = (q) => team === 0 || q.team !== team;
-    const flag = this.carrierOf(slot);
-    if (flag) {
-      s += 50;
-      // close to scoring: their own flag where it stands (alpha's carrier scores at bravo's)
-      const home = this.flags.get(team);
-      if (home && !home.holder) s += 40 * Math.max(0, 1 - Math.hypot(home.x - p.x, home.y - p.y) / 2000);
-    }
+    let flag = this.carrierOf(slot);
+    // about the same spot since when
+    const spot = this.spots.get(slot);
+    if (!spot || Math.hypot(p.x - spot.x, p.y - spot.y) > WAIT_SPOT) this.spots.set(slot, { x: p.x, y: p.y, at: now });
+    const still = spot && now - spot.at >= WAITING_MS && Math.hypot(p.x - spot.x, p.y - spot.y) <= WAIT_SPOT;
+    // their own flag isn't home (taken, or lying out): a carrier can't score till it is back
+    const ownFlag = this.flags.get(team);
+    const canScore = !ownFlag || this.home(team);
     for (const q of players) {
       if (q.slot === slot) continue;
       const o = this.players.get(q.slot);
@@ -149,6 +174,7 @@ export class Director {
         continue;
       }
       if (dx < ENGAGE_X && dy < ENGAGE_Y) {
+        foes++;
         const shooting = now - p.firedAt < FIRED_MS || now - o.firedAt < FIRED_MS;
         fight += shooting ? 10 : 6;
         // chasing a carrier, or the carrier's chaser
@@ -156,6 +182,18 @@ export class Director {
       }
     }
     s += Math.min(fight, 30);
+    if (flag) {
+      if (!canScore && still && !foes && now - p.hurtAt >= HURT_MS) {
+        // waiting for their flag to come back, nothing on around them: not worth more than
+        // a little, and no carrier to cut to at once
+        s += 5;
+        flag = 0;
+      } else {
+        s += 50;
+        // close to scoring: their own flag where it stands (alpha's carrier scores at bravo's)
+        if (canScore && ownFlag) s += 40 * Math.max(0, 1 - Math.hypot(ownFlag.x - p.x, ownFlag.y - p.y) / 2000);
+      }
+    }
     for (const t of p.kills) if (now - t < KILLS_MS) s += 12 * (1 - (now - t) / KILLS_MS);
     if (now - p.hurtAt < HURT_MS) s += 4;
     if (now - p.firedAt < FIRED_MS) s += 3;
@@ -165,6 +203,14 @@ export class Director {
 
   // whom to follow now; players: [{ slot, team }] who may be followed. Returns the slot (0: no one).
   pick(now, players) {
+    // where each lying flag is, for its base (it lies there between the takes)
+    for (const [style, f] of this.flags) {
+      if (f.holder) continue;
+      if (!this.rests.has(style)) this.rests.set(style, new Map());
+      const r = this.rests.get(style), k = `${Math.round(f.x / 20)},${Math.round(f.y / 20)}`;
+      r.set(k, (r.get(k) || 0) + 1);
+    }
+    for (const slot of this.spots.keys()) if (!this.players.has(slot)) this.spots.delete(slot);
     const scores = new Map();
     let best = 0, bestScore = -1;
     for (const q of players) {
