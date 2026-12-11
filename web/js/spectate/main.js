@@ -1743,12 +1743,9 @@ async function openReplay(id, listed = null) {
       // game would play the match from its start until they are), its game's files fetched meanwhile
       if (replayClip && !listed.clips) {
         prefetchReloaded();
-        const note = $('loading-note');
-        note.textContent = `This link starts at highlight ${replayClip}, so the match's highlights are found first. It takes a few seconds.`;
-        note.hidden = false;
         try {
           Object.assign(listed, await reloadedClips(listed, loadingProgress('the recording'), () => {
-            $('loading-text').textContent = 'Finding the highlights...';
+            $('loading-text').textContent = 'Finding the highlights of the match...';
             $('loading-bar').parentElement.classList.add('busy');
           }));
         } catch (e) {
