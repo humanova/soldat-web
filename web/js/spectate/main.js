@@ -1751,7 +1751,6 @@ async function openReplay(id, listed = null) {
         } catch (e) {
           console.warn('the replay\'s plays could not be found:', e);
         } finally {
-          note.hidden = true;
           $('loading-bar').parentElement.classList.remove('busy');
         }
       }
