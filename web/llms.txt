@@ -1,6 +1,6 @@
 # Soldat Web
 
-> Play Soldat 1.7.1 online for free directly in your browser — no download or install required.
+> Play Soldat 1.7.1 online for free in the browser. No download or install needed.
 
 Soldat Web is a WebAssembly port of the 2D side-view multiplayer shooter Soldat, connected to public Soldat servers through a browser WebSocket relay. Sign in with a Discord account to join public servers from the live server list.
 
