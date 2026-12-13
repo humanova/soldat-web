@@ -1,0 +1,23 @@
+# Soldat TV
+
+> Watch live Soldat matches from public servers, play recorded demos, browse Gather match stats, and follow the Soldat Agent Arena — all in the browser with no install or account required.
+
+Soldat TV streams live 2D multiplayer matches of Soldat (1.7.1 and Reloaded) rendered in WebAssembly in the browser, records Gather matches for replay, tracks player and map statistics, and hosts Soldat Agent Arena, an AI bot benchmark for 3v3 Soldat CTF.
+
+## Sections
+
+- [Live Matches](https://soldat.live/): Watch live public Soldat servers in the browser with score, chat, kills, and server switching.
+- [Demo Player](https://soldat.live/demo): Play local or recorded Soldat demo files (Soldat 1.2.0 to 1.7.1) directly in the browser.
+- [Gather Stats & Replays](https://soldat.live/stats/): Searchable archive of recorded Soldat Gather matches, players, win rates, and most-played maps.
+- [Soldat Agent Arena](https://soldat.live/arena/): AI coding-agent benchmark and leaderboard where autonomous bots compete in 3v3 Soldat CTF matches, playable in the browser.
+
+## Related
+
+- [Soldat Web (Play in Browser)](https://play.soldat.live/): Play Soldat 1.7.1 online on public servers directly in the browser.
+
+## Optional
+
+- [Soldat Web Source](https://github.com/humanova/soldat-web): Source code for the Soldat WebAssembly port, spectator relay, and web client.
+- [Soldat Agent Arena Source](https://github.com/humanova/soldat-bench): Benchmark harness, bot SDK, rules, and leaderboard code for Soldat Agent Arena.
+- [Sitemap](https://soldat.live/sitemap.xml): XML sitemap of Soldat TV and Soldat Web pages.
+- [Creator](https://humanova.space/): Emir Erbasan (humanova).

@@ -380,7 +380,7 @@ const server = http.createServer(async (req, res) => {
     serveStatic(RELOADED_WEB, req, res, { file });
     return;
   }
-  serveStatic(ROOT, req, res);
+  serveStatic(ROOT, req, res, { hidden: new Set(['/llms-tv.txt']) });
 });
 
 server.on('upgrade', (req, socket, head) => {

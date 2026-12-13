@@ -82,7 +82,7 @@ const originAllowed = originChecker(new Set(config.origins || []));
 const clientIp = clientIpOf(!!config.trustProxy);
 
 // the game client is not served here: the public site only spectates
-const HIDDEN = new Set(['/index.html', '/soldat.wasm', '/js/main.js']);
+const HIDDEN = new Set(['/index.html', '/soldat.wasm', '/js/main.js', '/llms-tv.txt']);
 
 const rec = config.recordings || {};
 const recordings = (config.servers || []).some((s) => s.record) ? makeRecordings({
@@ -533,6 +533,7 @@ const server = http.createServer((req, res) => {
   // a server's own address (/<id>): the page, tuned in to it
   const id = url.pathname.slice(1);
   if (hubs.has(id)) { servePageFor(req, res, hubs.get(id).cfg.game); return; }
+  if (url.pathname === '/llms.txt') { serveStatic(ROOT, req, res, { file: '/llms-tv.txt' }); return; }
   serveStatic(ROOT, req, res, { index: 'spectate.html', hidden: HIDDEN });
 });
 

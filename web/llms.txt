@@ -1,0 +1,20 @@
+# Soldat Web
+
+> Play Soldat 1.7.1 online for free directly in your browser — no download or install required.
+
+Soldat Web is a WebAssembly port of the 2D side-view multiplayer shooter Soldat, connected to public Soldat servers through a browser WebSocket relay. Sign in with a Discord account to join public servers from the live server list.
+
+## Pages
+
+- [Play Soldat](https://play.soldat.live/): Browser client and live public server list for playing Soldat 1.7.1 online.
+
+## Related
+
+- [Soldat TV](https://soldat.live/): Watch live Soldat matches and replays in the browser without signing in.
+- [Gather Stats & Replays](https://soldat.live/stats/): Recorded Soldat Gather matches, player stats, and maps.
+- [Soldat Agent Arena](https://soldat.live/arena/): AI bot benchmark and 3v3 CTF leaderboard for Soldat.
+
+## Optional
+
+- [Source Code](https://github.com/humanova/soldat-web): WebAssembly port, relay server, and browser client source code.
+- [Creator](https://humanova.space/): Emir Erbasan (humanova).

@@ -10,6 +10,9 @@
     <loc>https://soldat.live/stats/</loc>
   </url>
   <url>
+    <loc>https://soldat.live/arena/</loc>
+  </url>
+  <url>
     <loc>https://play.soldat.live/</loc>
   </url>
 </urlset>
