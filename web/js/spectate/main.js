@@ -171,7 +171,8 @@ let pollTimer = 0;
 function watch(ch) {
   stopReconnect();
   watching = ch;
-  if (!ch.local) { tab = ch.group || null; viewer = false; }
+  // opened from the guide, it goes back to the tab it was on (a Gather match may be on Live's)
+  if (!ch.local) { if (!onGuide) tab = ch.group || null; viewer = false; }
   setStatus('');
   $('ch-name').textContent = ch.name;
   $('ch-delay').hidden = true;
@@ -2847,11 +2848,30 @@ function renderTabs() {
 }
 for (const a of document.querySelectorAll('.tabs .logo, .tabs .live-tab')) a.addEventListener('click', (e) => { e.preventDefault(); setTab(null); });
 
+// a Gather match being played: two players or more (a 1.7.1 Gather server's are known only
+// while the hub is in it)
+const gatherLive = (c) => c.group === 'Gather' && (c.players || 0) - (c.bots || 0) > 1;
+
 function renderGuide() {
   renderTabs();
-  const ol = $('channels');
-  ol.textContent = '';
+  const gathers = tab ? [] : channels.filter(gatherLive);
+  $('gathers').hidden = !gathers.length;
+  renderServers($('gather-list'), gathers);
   const list = channels.filter(c => (c.group || null) === tab);
+  const players = renderServers($('channels'), list);
+  $('list-empty').hidden = list.length > 0;
+  $('list-empty').textContent = 'No servers are set up yet.';
+  const summary = $('summary');
+  summary.textContent = '';
+  if (list.length) {
+    summary.append('Servers: ', el('b', '', String(list.length)), ' - Players: ', el('b', '', String(players)));
+  }
+  renderDemos();
+}
+
+// the servers' rows; returns how many play on them
+function renderServers(ol, list) {
+  ol.textContent = '';
   // the servers' flags (the lobby's country, or the config's): a list where none has one
   // (Gather's servers aren't in the lobby) has no room kept for them
   const flags = list.some(c => flag(c.country));
@@ -2916,14 +2936,7 @@ function renderGuide() {
     appendNames(li, c);
     ol.append(li);
   }
-  $('list-empty').hidden = list.length > 0;
-  $('list-empty').textContent = 'No servers are set up yet.';
-  const summary = $('summary');
-  summary.textContent = '';
-  if (list.length) {
-    summary.append('Servers: ', el('b', '', String(list.length)), ' - Players: ', el('b', '', String(players)));
-  }
-  renderDemos();
+  return players;
 }
 
 // ---------- the password of a server that asks for one (until the hub is in)

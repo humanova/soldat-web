@@ -166,6 +166,9 @@ kbd { display: inline-block; min-width: 1.7em; padding: 0 .35em; background: var
 .fill { width: 56px; height: 4px; background: var(--deep); }
 .fill i { display: block; height: 100%; background: var(--green); }
 .channel.quiet .ch-label, .channel.quiet .ch-map { color: var(--muted); }
+/* the Gather matches being played, over the public servers */
+.gathers h2 { margin: 14px 0 8px; font-size: 14px; font-weight: 400; color: var(--text); }
+.gathers .channels + h2 { margin-top: 22px; }
 .list-empty { color: var(--muted); padding: 22px 12px; margin: 0; background: var(--row); }
 
 /* the recorded matches under the servers: the same rows, a download arrow before the names' */
