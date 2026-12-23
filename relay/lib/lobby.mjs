@@ -11,6 +11,7 @@ function fetchText(url, timeout = 10_000) {
       res.setEncoding('utf8');
       res.on('data', (c) => { data += c; if (data.length > 2e6) req.destroy(new Error('too large')); });
       res.on('end', () => resolve(data));
+      res.on('error', reject);  // broken off halfway: req has no error then
     });
     req.on('timeout', () => req.destroy(new Error('timeout')));
     req.on('error', reject);
