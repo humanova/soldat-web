@@ -55,12 +55,19 @@ export function createAL(rt) {
     return buf;
   }
 
+  // A source is on the output only while it plays: the browser mixes every connected one,
+  // silent or not, and the game has 256.
+  function release(s, node) {
+    node.disconnect();
+    s.out.disconnect();
+    s.node = null;
+  }
+
   function stopNode(s) {
     if (s.node) {
       s.node.onended = null;
       try { s.node.stop(); } catch (_) {}
-      s.node.disconnect();
-      s.node = null;
+      release(s, s.node);
     }
   }
 
@@ -74,9 +81,10 @@ export function createAL(rt) {
     node.loop = s.looping;
     node.playbackRate.value = s.pitch;
     node.connect(s.gainNode);
+    s.out.connect(master);
     const offset = s.state === AL_PAUSED ? s.offset % buf.duration : 0;
     node.onended = () => {
-      if (s.node === node) { s.node = null; s.state = AL_STOPPED; node.disconnect(); }
+      if (s.node === node) { s.state = AL_STOPPED; release(s, node); }
     };
     node.start(0, offset);
     s.node = node;
@@ -113,12 +121,12 @@ export function createAL(rt) {
       const a = audio();
       for (let i = 0; i < n; i++) {
         const s = { buffer: 0, looping: false, pitch: 1, gain: 1, position: [0, 0, 0],
-          state: AL_INITIAL, node: null, offset: 0, startTime: 0, gainNode: null, panner: null };
+          state: AL_INITIAL, node: null, offset: 0, startTime: 0, gainNode: null, panner: null, out: null };
         if (a) {
           s.gainNode = a.createGain();
           s.panner = a.createStereoPanner ? a.createStereoPanner() : null;
-          if (s.panner) { s.gainNode.connect(s.panner); s.panner.connect(master); }
-          else s.gainNode.connect(master);
+          if (s.panner) s.gainNode.connect(s.panner);
+          s.out = s.panner || s.gainNode;
         }
         sources.push(s);
         rt.dv().setUint32(ptr + i * 4, sources.length - 1, true);
