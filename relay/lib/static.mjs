@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import { pipeline } from 'node:stream';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
@@ -13,6 +14,13 @@ const MIME = {
 };
 const COMPRESSIBLE = new Set(['.html', '.js', '.mjs', '.css', '.json', '.wasm', '.smod', '.ttf', '.bmp', '.pms', '.txt', '.svg', '.xml', '.ico']);
 const gzCache = new Map();
+
+// `file` as the body of res, through `through` (a gunzip) if given; it is closed too when the
+// client goes before its end (which a plain pipe leaves open for good)
+export function sendFile(res, file, ...through) {
+  if (res.destroyed) return;
+  pipeline([fs.createReadStream(file), ...through, res], () => {});
+}
 
 // opts.index: file served for "/" (default index.html); opts.hidden: paths that are not served;
 // opts.file: the file to serve instead of the one the address names; opts.headers: more headers
@@ -63,6 +71,6 @@ export function serveStatic(ROOT, req, res, opts = {}) {
     headers['Content-Length'] = st.size;
     res.writeHead(200, headers);
     if (req.method === 'HEAD') { res.end(); return; }
-    fs.createReadStream(file).pipe(res);
+    sendFile(res, file);
   });
 }

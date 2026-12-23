@@ -53,7 +53,7 @@ import net from 'node:net';
 import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
 import { log, makeArg, originChecker, clientIpOf, requestUrl } from './lib/util.mjs';
-import { serveStatic } from './lib/static.mjs';
+import { serveStatic, sendFile } from './lib/static.mjs';
 import { acceptWebSocket, wsFrame } from './lib/ws.mjs';
 import { proxyFiles } from './lib/files.mjs';
 import { Hub } from './lib/hub.mjs';
@@ -415,10 +415,7 @@ function serveDemo(req, res, id, ext) {
   }
   res.writeHead(200, headers);
   if (req.method === 'HEAD') { res.end(); return; }
-  const file = fs.createReadStream(f.path);
-  file.on('error', () => res.destroy());
-  if (gzip) file.pipe(res);
-  else file.pipe(zlib.createGunzip()).on('error', () => res.destroy()).pipe(res);
+  if (gzip) sendFile(res, f.path); else sendFile(res, f.path, zlib.createGunzip());
 }
 
 // ---------------------------------------------------------------- http
