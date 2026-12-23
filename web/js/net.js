@@ -45,6 +45,7 @@ export function createNet(rt, vfs, opts) {
     }
     ws = null;
     state = NET_CLOSED;
+    rtt = 0;
     outQueue = [];
     inQueue.length = 0;
   }
