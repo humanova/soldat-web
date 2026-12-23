@@ -2279,19 +2279,14 @@ function watchReloaded(ch) {
     const password = passwords.get(ch.id);
     if (password) q.set('password', password);
   }
-  const tv = true;
   const f = el('iframe', 'reloaded');
   f.title = 'The match';
   f.allow = 'autoplay; fullscreen';
   f.src = 'reloaded/?' + q;
-  if (tv) f.tabIndex = -1;
-  f.addEventListener('load', () => {
-    applyVolume();
-    if (!tv) f.focus();
-  });
+  f.tabIndex = -1;
+  f.addEventListener('load', applyVolume);
   $('watch').prepend(f);
-  $('watch').classList.add('reloaded');
-  $('watch').classList.toggle('tv', tv);
+  $('watch').classList.add('reloaded', 'tv');
   $('unmute').hidden = true;
   reloadedFrame = f;
   // once the game is up: sound held back (opened from a link) shows "Click for sound"
