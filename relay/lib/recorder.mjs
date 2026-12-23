@@ -63,11 +63,12 @@ export function makeRecordings({ dir, keepDays = 14, maxBytes = 5 * 1024 ** 3, a
   // the oldest go first: past keepDays, or while all of them take more than maxBytes. With
   // archive, none is deleted here: tools/archive-hf.py removes them once they are on Hugging
   // Face, and the ones it removed are forgotten
-  async function prune() {
+  async function removeOld() {
     if (archive) {
-      for (const m of demos.values()) {
-        if (fs.existsSync(path.join(dir, demoFile(m)))) continue;
-        demos.delete(m.id);
+      const kept = [...demos.values()];
+      const there = new Set(await fsp.readdir(dir));
+      for (const m of kept) {
+        if (there.has(demoFile(m)) || !demos.delete(m.id)) continue;
         taken.delete(m.id);
         log(`recording ${m.id} archived`);
       }
@@ -86,6 +87,7 @@ export function makeRecordings({ dir, keepDays = 14, maxBytes = 5 * 1024 ** 3, a
       log(`recording ${m.id} removed`);
     }
   }
+  const prune = () => removeOld().catch((e) => log(`recordings not looked through: ${e.message}`));
   prune();
   setInterval(prune, 3600_000).unref();
 
