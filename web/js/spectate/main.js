@@ -1802,14 +1802,10 @@ function playDemo(demo, meta, ch) {
   watch(ch);
 }
 
-// clip: a reel's match asked for its nth clip alone
-function makeReplay(demo, meta, clip = 0) {
-  // recorded before the hub's director: its picks worked out again
-  if (!(meta && meta.director >= DIRECTOR_VERSION)) demo.cams = directDemo(demo);
-  const r = new Replay(demo, meta, {
-    call: (name, ...args) => call(name, ...args),
+// what the page does as a replay plays, of either game's; of(): the replay
+function replayHooks(meta, of) {
+  return {
     onFollow: (slot) => onHubMessage({ type: 'follow', slot }),
-    onHold: (held) => game.al.hold(held),
     onTime: () => { barKey = ''; renderBar(); },
     onEnd: () => {
       barKey = '';
@@ -1822,7 +1818,7 @@ function makeReplay(demo, meta, clip = 0) {
       reelClip(h);
       // a match's own highlights: the address is a link to the clip playing (?clip=<n>)
       if (!reelSet && meta && meta.id) {
-        setAddress('./replay?id=' + encodeURIComponent(meta.id) + (h ? `&clip=${r.reel.i + 1}` : '') + (debug ? '&debug' : ''));
+        setAddress('./replay?id=' + encodeURIComponent(meta.id) + (h ? `&clip=${of().reel.i + 1}` : '') + (debug ? '&debug' : ''));
       }
       if (!h) return;
       clearNews();
@@ -1832,6 +1828,17 @@ function makeReplay(demo, meta, clip = 0) {
     },
     onPart: (p) => { reelCam.fit = null; showClip(p); },
     onShot: (shot) => reelShot(shot),
+  };
+}
+
+// clip: a reel's match asked for its nth clip alone
+function makeReplay(demo, meta, clip = 0) {
+  // recorded before the hub's director: its picks worked out again
+  if (!(meta && meta.director >= DIRECTOR_VERSION)) demo.cams = directDemo(demo);
+  const r = new Replay(demo, meta, {
+    call: (name, ...args) => call(name, ...args),
+    ...replayHooks(meta, () => r),
+    onHold: (held) => game.al.hold(held),
   });
   r.smooth = !!prefs.smooth;
   r.highlights = reelHighlights(r.highlights, clip);
@@ -1867,25 +1874,7 @@ function makeReloadedReplay(meta, clip = 0, found = () => {}) {
       const tv = reloadedTv();
       return (tv && tv.caps ? tv.caps() : '').split('\n').filter(Boolean).map((l) => l.split('\t').map(Number));
     },
-    onFollow: (slot) => onHubMessage({ type: 'follow', slot }),
-    onTime: () => { barKey = ''; renderBar(); },
-    onEnd: () => {
-      barKey = '';
-      renderBar();
-      wake();
-      if (reelSet && replay && replay.reel && replay.reel.done) reelMatch(1);
-    },
-    onClip: (h) => {
-      reelClip(h);
-      if (!reelSet) setAddress('./replay?id=' + encodeURIComponent(meta.id) + (h ? `&clip=${r.reel.i + 1}` : '') + (debug ? '&debug' : ''));
-      if (!h) return;
-      clearNews();
-      showClip(h.parts[0]);
-      barKey = '';
-      renderBar();
-    },
-    onPart: (p) => { reelCam.fit = null; showClip(p); },
-    onShot: (shot) => reelShot(shot),
+    ...replayHooks(meta, () => r),
     onReady: () => { syncAuto(true); showBar(); },
     onWhole: () => {
       if (!meta.id || meta.clips) return;
