@@ -2230,7 +2230,7 @@ function endScrub() {
   bar.line.classList.remove('scrubbing');
   bar.tip.hidden = !bar.line.matches(':hover');
   if (Math.round(s.tick) !== Math.round(s.seeked)) seekTo(s.tick);
-  if (s.playing) replay.play();
+  if (s.playing && replay) replay.play();  // (none: left with the line still held)
   renderBar();
 }
 bar.line.addEventListener('pointerup', endScrub);
@@ -2304,6 +2304,7 @@ function pumpReloaded() {
 
 function closeReloaded() {
   if (!reloadedFrame) return;
+  clearTimeout(waitingTimer);  // or it would clear the next match's notice
   reloadedFrame.remove();  // the game goes with its page
   reloadedFrame = null;
   $('watch').classList.remove('reloaded', 'tv');
