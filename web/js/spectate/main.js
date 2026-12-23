@@ -217,7 +217,10 @@ function watch(ch) {
     watchReloaded(ch);
     // its state and events are read as the 1.7.1 game's; a replay's bar each frame
     pollTimer = setInterval(poll, 250);
-    if (ch.replay) requestAnimationFrame(pumpReloaded);
+    if (ch.replay) {
+      cancelAnimationFrame(pumping);  // a reel's match before this one has its own running
+      pumping = requestAnimationFrame(pumpReloaded);
+    }
     wake();
     return;
   }
@@ -2294,11 +2297,12 @@ function watchReloaded(ch) {
 }
 
 // a Reloaded replay, each frame: where its game is (reloaded-replay.js), on the bar
+let pumping = 0;
 function pumpReloaded() {
   if (!reloadedFrame || !replay || !(replay instanceof ReloadedReplay)) return;
   replay.pump();
   renderBar();
-  requestAnimationFrame(pumpReloaded);
+  pumping = requestAnimationFrame(pumpReloaded);
 }
 
 function closeReloaded() {
