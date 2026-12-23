@@ -179,7 +179,7 @@ function watch(ch) {
   $('scorebug').hidden = true;
   $('card').hidden = true;
   clearNews();
-  scoreKey = cardKey = rosterKey = '';
+  scoreKey = targetKey = cardKey = rosterKey = '';
   toggleChat(!!prefs.chat);
   listen();
   $('tvchat-btn').querySelector('.unread').hidden = true;
@@ -1085,8 +1085,13 @@ function renderScorebug(s) {
   const name = (slot) => (s.players.find(p => p.slot === slot) || {}).name || '';
   const flags = s.flags.map(g => ({ ...g, name: name(g.carrier) }));
   const lead = teams.length ? null : s.players.slice().sort((a, b) => b.kills - a.kills)[0];
-  const key = JSON.stringify([teams, s.scores, s.seconds, flags, lead && [lead.name, lead.kills]]);
-  if (key === scoreKey) return;
+  const key = JSON.stringify([teams, s.scores, flags, lead && [lead.name, lead.kills]]);
+  if (key === scoreKey) {
+    // the clock alone, each second
+    const time = bug.querySelector('.clock'), now = clock(s.seconds);
+    if (time.textContent !== now) time.textContent = now;
+    return;
+  }
   scoreKey = key;
   bug.textContent = '';
 
@@ -1442,8 +1447,12 @@ listen();
 
 // ---------- the followed player
 
+let targetKey = '';
 function renderTarget(s) {
   const p = s.players.find(q => q.slot === s.follow);
+  const key = p ? JSON.stringify(p) : mode;
+  if (key === targetKey) return;
+  targetKey = key;
   const t = $('target');
   t.querySelector('span').textContent = p ? p.name : mode === 'overview' ? 'Whole map' : 'Free camera';
   t.querySelector('.swatch').style.background = p ? teamColor(p) : 'transparent';
