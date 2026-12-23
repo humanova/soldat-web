@@ -17,7 +17,7 @@ export function proxyFiles(ws, ip, filePort, files) {
   });
   tcp.on('data', (d) => {
     total += d.length;
-    if (total > MAX_FILE_BYTES) { tcp.destroy(); return; }
+    if (total > MAX_FILE_BYTES) { tcp.destroy(new Error('too large')); return; }
     ws.sendBinary(d);
     if (ws.buffered > 8 << 20) tcp.pause();
   });
