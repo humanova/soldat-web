@@ -1736,7 +1736,8 @@ function loadingProgress(what) {
 const replayChannel = (meta) => ({ id: meta.server, name: meta.serverName, group: meta.group, replay: true });
 
 // listed: its listing, when asked already (a promise)
-async function openReplay(id, listed = null) {
+// clip: the highlight a link asks for (?clip=<n>)
+async function openReplay(id, listed = null, clip = 0) {
   if (tuning) return;
   tuning = true;
   $('guide').hidden = true;
@@ -1746,7 +1747,7 @@ async function openReplay(id, listed = null) {
     if (listed.game === 'reloaded') {
       // a link to a clip: the match's clips found first, the loading screen saying so (else its
       // game would play the match from its start until they are), its game's files fetched meanwhile
-      if (replayClip && !listed.clips) {
+      if (clip && !listed.clips) {
         prefetchReloaded();
         try {
           Object.assign(listed, await reloadedClips(listed, loadingProgress('the recording'), () => {
@@ -1761,16 +1762,16 @@ async function openReplay(id, listed = null) {
       }
       // else its clips come once its game has all the demo: a link to a clip goes there then
       replay = makeReloadedReplay(listed, 0, (r) => {
-        if (replayClip && r.highlights.length) {
+        if (clip && r.highlights.length) {
           if (mode !== 'auto') setMode('auto', true);
-          r.playReel(replayClip - 1);
+          r.playReel(clip - 1);
         }
       });
       $('loading').hidden = true;
       watch({ ...replayChannel(listed), game: 'reloaded', meta: listed });
-      if (replayClip && listed.clips && replay.highlights.length) {
+      if (clip && listed.clips && replay.highlights.length) {
         if (mode !== 'auto') setMode('auto', true);
-        replay.playReel(replayClip - 1);
+        replay.playReel(clip - 1);
       }
       return;
     }
@@ -1778,9 +1779,9 @@ async function openReplay(id, listed = null) {
     const { meta, demo } = await loadRecording(id, loadingProgress('the recording'), listed);
     playDemo(demo, meta, replayChannel(meta));
     // a link to a clip: the highlights from it on, the camera on whoever made each
-    if (replayClip && replay.highlights.length) {
+    if (clip && replay.highlights.length) {
       if (mode !== 'auto') setMode('auto', true);
-      replay.playReel(replayClip - 1);
+      replay.playReel(clip - 1);
     }
   } catch (e) {
     $('loading').hidden = true;
@@ -3095,7 +3096,7 @@ async function boot() {
       renderGuide();
       refreshDemos();
     });
-    await openReplay(replayId, replayMeta);
+    await openReplay(replayId, replayMeta, replayClip);
     return;
   }
   await refresh();
