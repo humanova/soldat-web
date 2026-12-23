@@ -13,6 +13,9 @@ const CODES = (
 ).split(' ');
 const COLS = 16;
 
+let names = null;  // made once: it takes longer than the rest of a row of the server list
+try { names = new Intl.DisplayNames(['en'], { type: 'region' }); } catch (_) {}
+
 // a 16x12 flag for a 2-letter country code, or null
 export function flag(country) {
   const i = CODES.indexOf(String(country || '').toLowerCase());
@@ -20,10 +23,6 @@ export function flag(country) {
   const e = document.createElement('i');
   e.className = 'cflag';
   e.style.backgroundPosition = `${-(i % COLS) * 16}px ${-Math.floor(i / COLS) * 12}px`;
-  try {
-    e.title = new Intl.DisplayNames(['en'], { type: 'region' }).of(country.toUpperCase());
-  } catch (_) {
-    e.title = country.toUpperCase();
-  }
+  e.title = names ? names.of(country.toUpperCase()) : country.toUpperCase();
   return e;
 }
