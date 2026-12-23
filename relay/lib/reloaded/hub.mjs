@@ -134,17 +134,8 @@ export class ReloadedHub extends Hub {
       return;
     }
     if (this.state !== 'joining') return;
-    // what the client hears, for this connection only; a fault drops it (and joins again)
-    // rather than the relay
-    const on = (fn) => (...a) => {
-      if (c !== this.client) return;
-      try {
-        fn(...a);
-      } catch (e) {
-        this.log(e.stack);
-        this.fail('internal error: ' + e.message);
-      }
-    };
+    // what the client hears, for this connection only
+    const on = (fn) => (...a) => { if (c === this.client) this.guard(() => fn(...a)); };
     const c = new ReloadedClient({ host: this.ip, port: this.cfg.port, name: this.playerName, password: this.password }, {
       onJoined: on(({ slot }) => { this.slot = slot; }),
       onMessage: on((data, kind, info) => this.heard(c, data, kind, info)),

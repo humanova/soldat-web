@@ -180,7 +180,7 @@ export class Hub {
     this.sock = sock;
     sock.on('message', (data, rinfo) => {
       if (sock !== this.sock || rinfo.address !== this.ip || rinfo.port !== this.cfg.port) return;
-      this.onDatagram(data);
+      this.guard(() => this.onDatagram(data));
     });
     sock.on('error', (e) => { if (sock === this.sock) this.fail('udp: ' + e.message); });
     await new Promise((resolve) => sock.bind(0, resolve));
@@ -219,7 +219,9 @@ export class Hub {
     this.clearTimers();
     // the recording gets what was still held back by the delay
     if (this.recording) {
-      for (const item of this.queue) this.record(item, item.at - this.delayMs);
+      try {
+        for (const item of this.queue) this.record(item, item.at - this.delayMs);
+      } catch (e) { this.log(e.stack); }
       this.recording.finish(Date.now());
       this.recording = null;
     }
@@ -246,6 +248,16 @@ export class Hub {
       this.state = 'idle';
       if (this.viewers.size) this.connect();
     });
+  }
+
+  // runs fn; a fault in it drops the connection (and joins again) rather than the relay
+  guard(fn) {
+    try {
+      fn();
+    } catch (e) {
+      this.log(e.stack);
+      this.fail('internal error: ' + e.message);
+    }
   }
 
   // The password was wrong: the viewers who gave it count a wrong try. With an older one
@@ -756,7 +768,8 @@ export class Hub {
 
   setTimer(name, ms, fn, repeat = false) {
     this.clearTimer(name);
-    const t = repeat ? setInterval(fn, ms) : setTimeout(fn, ms);
+    const run = () => this.guard(fn);
+    const t = repeat ? setInterval(run, ms) : setTimeout(run, ms);
     t.hubName = name;
     this.timers.add(t);
   }
