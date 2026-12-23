@@ -17,8 +17,9 @@ export class WasiExit extends Error {
 export function createWasi(rt, vfs, { args = ['soldat'], onStdout = null } = {}) {
   const fds = new Map();
   fds.set(0, { kind: 'stdin' });
-  fds.set(1, { kind: 'stdout', buf: '' });
-  fds.set(2, { kind: 'stdout', buf: '', err: true });
+  // a decoder each: a character cut off in one stream is no part of the other or of a path
+  fds.set(1, { kind: 'stdout', buf: '', dec: new TextDecoder() });
+  fds.set(2, { kind: 'stdout', buf: '', dec: new TextDecoder(), err: true });
   fds.set(3, { kind: 'dir', node: vfs.root, path: '', preopen: '/' });
   let nextFd = 4;
   const utf8 = new TextDecoder();
@@ -206,7 +207,7 @@ export function createWasi(rt, vfs, { args = ['soldat'], onStdout = null } = {})
         const len = dv.getUint32(iovs + i * 8 + 4, true);
         const chunk = rt.u8().subarray(ptr, ptr + len);
         if (f.kind === 'stdout') {
-          const text = utf8.decode(chunk, { stream: true });
+          const text = f.dec.decode(chunk, { stream: true });
           if (text.includes('no string conversion')) console.error('[soldat] conversion failure at', new Error().stack);
           f.buf += text;
         } else if (f.kind === 'file') {
