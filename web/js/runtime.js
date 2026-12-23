@@ -249,6 +249,7 @@ export class SoldatRuntime {
     if (this.running) return;
     this.running = true;
     this.lastFrame = 0;
+    let lastDisplay = performance.now();  // when the browser last asked for a frame
     const run = (frameTime) => {
       this.lastFrame = performance.now();
       this.sdl.setFrameClock(frameTime || this.lastFrame);
@@ -258,14 +259,18 @@ export class SoldatRuntime {
     const tick = (frameTime) => {
       if (!this.running) return;
       this.rafId = requestAnimationFrame(tick);
+      lastDisplay = performance.now();
       run(frameTime);
     };
     this.rafId = requestAnimationFrame(tick);
     // requestAnimationFrame is paused in background tabs and throttled in some
     // embedded views: keep simulating (and the connection alive) with a timer.
     // Timers in a worker are not throttled like main-thread timers in hidden tabs.
+    // Not for a visible page that is merely slow: frames in between would never be
+    // shown and slow it down more.
     const fallback = () => {
-      if (this.running && performance.now() - this.lastFrame > 34) run();
+      const now = performance.now();
+      if (this.running && now - this.lastFrame > 34 && (document.hidden || now - lastDisplay > 250)) run();
     };
     try {
       const src = 'setInterval(() => postMessage(0), 15);';
