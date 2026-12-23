@@ -13,6 +13,7 @@ export function createAL(rt) {
   let master = null;
   const buffers = [null];
   const sources = [null];
+  let allowed = false;  // the browser has let the sound start
   let held = false;  // a paused replay: every sound stands still where it is
   let onChange = null;  // the page: the sound started or stopped (a page without a click yet has none)
 
@@ -23,7 +24,10 @@ export function createAL(rt) {
       ctx = new AC({ latencyHint: 'interactive' });
       master = ctx.createGain();
       master.connect(ctx.destination);
-      ctx.onstatechange = () => { if (onChange) onChange(); };
+      ctx.onstatechange = () => {
+        if (ctx.state === 'running') allowed = true;
+        if (onChange) onChange();
+      };
     }
     return ctx;
   }
@@ -75,7 +79,9 @@ export function createAL(rt) {
     const a = audio();
     stopNode(s);
     const buf = buffers[s.buffer];
-    if (!a || !buf) { s.state = AL_STOPPED; return; }
+    // A page without a click yet makes no sound and its clock stands still: a short sound
+    // would never end, but keep a source and then play with all the others at the click.
+    if (!a || !buf || !(allowed || s.looping)) { s.state = AL_STOPPED; return; }
     const node = a.createBufferSource();
     node.buffer = buf;
     node.loop = s.looping;
