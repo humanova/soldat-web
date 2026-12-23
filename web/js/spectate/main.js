@@ -1644,7 +1644,7 @@ const bar = {
   hl: $('rp-hl'), hlPrev: $('rp-hl-prev'), hlNext: $('rp-hl-next'),
 };
 let scrub = null;   // a drag on the timeline: { tick, playing, seeked, at, timer }
-let barKey = '';
+let barKey = '', barTimeKey = '';  // what the bar shows (renderBar)
 
 // m:ss (h:mm:ss), with tenths when asked
 function timeText(ticks, tenths = false) {
@@ -1806,9 +1806,8 @@ function playDemo(demo, meta, ch) {
 function replayHooks(meta, of) {
   return {
     onFollow: (slot) => onHubMessage({ type: 'follow', slot }),
-    onTime: () => { barKey = ''; renderBar(); },
+    onTime: () => renderBar(),
     onEnd: () => {
-      barKey = '';
       renderBar();
       wake();
       // a reel of several matches goes on to the next one's highlights
@@ -1823,7 +1822,6 @@ function replayHooks(meta, of) {
       if (!h) return;
       clearNews();
       showClip(h.parts[0]);
-      barKey = '';
       renderBar();
     },
     onPart: (p) => { reelCam.fit = null; showClip(p); },
@@ -2021,26 +2019,33 @@ function showBar() {
       ? `Download the demo with Soldat TV's header (${conv.file}, ${sizeText(conv.data.length)})`
       : `Download the demo converted from ${conv.from} to Soldat 1.7.1 (${conv.file}, ${sizeText(conv.data.length)})`;
   }
-  barKey = '';
   renderBar();
 }
 
+// each frame: only what changed is written, a frame that writes having the page laid out and
+// painted over the game's. The line moves in steps finer than its pixels, not every frame.
+const BAR_STEPS = 4000;
 function renderBar() {
   if (!replay) return;
   const t = scrub ? scrub.tick : replay.time;
   const playing = scrub ? scrub.playing : replay.playing;
-  const key = `${Math.round(t)} ${playing} ${replay.speed}`;
+  const at = replay.length ? Math.round(BAR_STEPS * Math.min(1, t / replay.length)) : 0;
+  const text = timeText(t), of = timeText(replay.length);
+  const timeKey = `${at} ${text} ${of}`;
+  if (timeKey !== barTimeKey) {
+    barTimeKey = timeKey;
+    bar.done.style.width = bar.thumb.style.left = `${(100 * at) / BAR_STEPS}%`;
+    bar.time.textContent = `${text} / ${of}`;
+    bar.line.setAttribute('aria-valuenow', String(Math.round(t / TICKS)));
+    bar.line.setAttribute('aria-valuetext', text);
+  }
+  const clip = replay.reel ? replay.reel.i : -1;
+  const key = `${playing} ${replay.speed} ${clip} ${replay.highlights.length}`;
   if (key === barKey) return;
   barKey = key;
-  const f = replay.length ? Math.min(1, t / replay.length) : 0;
-  bar.done.style.width = bar.thumb.style.left = `${100 * f}%`;
-  bar.time.textContent = `${timeText(t)} / ${timeText(replay.length)}`;
-  bar.line.setAttribute('aria-valuenow', String(Math.round(t / TICKS)));
-  bar.line.setAttribute('aria-valuetext', timeText(t));
   bar.play.querySelector('use').setAttribute('href', playing ? '#i-pause' : '#i-play');
   bar.play.setAttribute('aria-label', playing ? 'Pause (Space)' : 'Play (Space)');
   bar.speed.textContent = `${replay.speed}×`;
-  const clip = replay.reel ? replay.reel.i : -1;
   bar.hl.setAttribute('aria-pressed', String(clip >= 0));
   bar.hl.querySelector('span').textContent = clip >= 0 ? `${clip + 1} / ${replay.highlights.length}` : String(replay.highlights.length);
   bar.hlPrev.hidden = bar.hlNext.hidden = clip < 0;
@@ -2217,7 +2222,6 @@ function endScrub() {
   bar.tip.hidden = !bar.line.matches(':hover');
   if (Math.round(s.tick) !== Math.round(s.seeked)) seekTo(s.tick);
   if (s.playing) replay.play();
-  barKey = '';
   renderBar();
 }
 bar.line.addEventListener('pointerup', endScrub);
