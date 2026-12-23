@@ -481,7 +481,7 @@ const server = http.createServer((req, res) => {
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
       // updated: when the lobby was asked (0: never), in the hub's clock like now
       res.end(JSON.stringify({ servers, updated, now: Date.now() }));
-    });
+    }).catch((e) => { log('servers: ' + e.message); if (!res.headersSent) res.writeHead(500).end(); });
     return;
   }
   if (url.pathname === '/api/demos') {

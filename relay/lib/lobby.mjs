@@ -27,8 +27,8 @@ export function makeLobby(url, log) {
     if (Date.now() - cache.time < Math.max(maxAge, 5_000) && cache.time) return cache;
     if (!pending) {
       pending = fetchText(url).then((text) => {
-        const data = JSON.parse(text);
-        cache = { time: Date.now(), servers: data.Servers || [] };
+        const { Servers } = JSON.parse(text);
+        cache = { time: Date.now(), servers: Array.isArray(Servers) ? Servers.filter(Boolean) : [] };
         return cache;
       }).finally(() => { pending = null; });
     }
