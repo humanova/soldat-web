@@ -198,11 +198,8 @@ export function createNet(rt, vfs, opts) {
   }
 
   async function runJob(job, host, port, files) {
-    const remaining = [];
-    for (const f of files) {
-      if (job.cancelled) return;
-      if (!(await fetchStatic(job, f))) remaining.push(f);
-    }
+    const found = await Promise.all(files.map(f => fetchStatic(job, f)));
+    const remaining = files.filter((f, i) => !found[i]);
     if (job.cancelled) return;
     if (remaining.length) {
       await fetchFromServer(job, host, port, remaining);
