@@ -18,6 +18,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { pipeline } from 'node:stream/promises';
+import { Worker } from 'node:worker_threads';
 import { MSG, setHash } from './soldat171.mjs';
 // the page's own: the highlights a demo is listed with are the ones its replay shows
 import { parseDemo, matchEnd } from '../../web/js/spectate/replay.js';
@@ -194,6 +195,16 @@ export function demoPlays(demo, seconds, scores) {
   }
 }
 
+// demoPlays of a demo's file, on a thread of its own (demo-plays-worker.mjs)
+function playsOf(file, seconds, scores) {
+  return new Promise((resolve, reject) => {
+    const w = new Worker(new URL('./demo-plays-worker.mjs', import.meta.url), { workerData: { file, seconds, scores } });
+    w.once('message', resolve);
+    w.once('error', reject);
+    w.once('exit', (code) => reject(new Error('the plays worker stopped (' + code + ')')));
+  });
+}
+
 class Recording {
   constructor(store, info, at, opening) {
     this.store = store;
@@ -284,7 +295,10 @@ class Recording {
       header.writeInt32LE(this.tick, 176);
       const fh = await fsp.open(this.part, 'r+');
       try { await fh.write(header, 0, HEADER_SIZE, 0); } finally { await fh.close(); }
-      const { highlights, rating } = demoPlays(await fsp.readFile(this.part), seconds, this.score.value);
+      const { highlights, rating } = await playsOf(this.part, seconds, this.score.value).catch((e) => {
+        store.log(`recording ${this.id}: no plays found: ${e.message}`);
+        return { highlights: null, rating: null };
+      });
       const gz = path.join(store.dir, this.id + '.sdm.gz');
       await pipeline(fs.createReadStream(this.part), zlib.createGzip({ level: 9 }), fs.createWriteStream(gz + '.tmp'));
       await fsp.rename(gz + '.tmp', gz);
