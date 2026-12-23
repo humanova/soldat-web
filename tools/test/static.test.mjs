@@ -38,3 +38,11 @@ test('a client gone in the middle of a file leaves it closed', { skip: !fs.exist
   });
   assert.equal(open(), 0);
 });
+
+test('an address with a NUL in it is refused, not fatal', async (t) => {
+  const server = http.createServer((req, res) => serveStatic(os.tmpdir(), req, res));
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  t.after(() => server.close());
+  const res = await fetch(`http://127.0.0.1:${server.address().port}/%00`);
+  assert.equal(res.status, 400);
+});

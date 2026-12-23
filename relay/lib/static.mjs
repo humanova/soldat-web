@@ -31,6 +31,8 @@ export function serveStatic(ROOT, req, res, opts = {}) {
   else if (urlPath === '/') urlPath += opts.index || 'index.html';
   else if (urlPath.endsWith('/')) urlPath += 'index.html';
   if (opts.hidden && opts.hidden.has(urlPath)) { res.writeHead(404, { 'Content-Type': 'text/plain' }).end('not found'); return; }
+  // (fs throws on a NUL in a path, which would stop the whole server)
+  if (urlPath.includes('\0')) { res.writeHead(400).end(); return; }
   const file = path.resolve(ROOT, '.' + urlPath);
   if (!file.startsWith(ROOT + path.sep) && file !== ROOT) { res.writeHead(403).end(); return; }
   fs.stat(file, (err, st) => {
