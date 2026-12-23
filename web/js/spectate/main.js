@@ -580,9 +580,13 @@ $('tvchat-btn').addEventListener('click', () => toggleTvChat());
 // match ending or failing on its own still shows the guide (and what went wrong)
 $('back').addEventListener('click', () => {
   if (fromStats) history.back();
-  else if (reloadedFrame) showGuide();
-  else game.leave();
+  else leaveMatch();
 });
+// the 1.7.1 game leaves first and the guide follows (onLeave); a Reloaded match has no such
+// game to wait for, in its frame or between two ("Reconnecting...")
+function leaveMatch() {
+  if (reloadedFrame || !game.running) showGuide(); else game.leave();
+}
 $('fullscreen').addEventListener('click', toggleFullscreen);
 
 // ---------- sound: the game's volume (snd_volume, 0-100); muting keeps the chosen volume
@@ -2807,7 +2811,7 @@ function guideAddress() {
 addEventListener('popstate', () => {
   if (watching) {
     guideBelow = false;
-    if (reloadedFrame) showGuide(); else game.leave();
+    leaveMatch();
   } else if (!/\/(demo)?$/.test(location.pathname)) {
     location.reload();   // Forward to the match left: it opens as from a link
   } else {
