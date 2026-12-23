@@ -78,7 +78,7 @@ test('a hub with a delay sends the delayed stream on as the server\'s messages c
     hub.lastHeard = Date.now();
     hub.goLive();
     const timers = [...hub.timers].map((t) => t.hubName);
-    assert.ok(timers.includes('flush'));        // only for a quiet server...
+    assert.ok(timers.includes('flush'));
     hub.ready = true;
     const sent = [];
     const v = { send: (b) => sent.push(Buffer.from(b)), sendText: () => {}, cork() {}, uncork() {}, close() {}, buffered: 0, welcomed: true };
@@ -86,7 +86,7 @@ test('a hub with a delay sends the delayed stream on as the server\'s messages c
     hub.heard(client, snapshot(3, 1), 'Snapshot', { round: 3, tick: 1, base: 0 });
     assert.equal(sent.length, 0);               // held back for the delay
     await new Promise((r) => setTimeout(r, 70));
-    hub.clearTimer('flush');                    // ...which this one is not
+    hub.clearTimer('flush');                    // a late timer doesn't hold it back
     hub.heard(client, snapshot(3, 2, 1), 'Snapshot', { round: 3, tick: 2, base: 1 });
     assert.equal(sent.length, 1);               // the first, as the second comes in
     assert.equal(hub.seen.tick, 1);
@@ -94,6 +94,30 @@ test('a hub with a delay sends the delayed stream on as the server\'s messages c
     hub.clearTimers();
     hub.state = 'idle';
   }
+});
+
+test('the delayed stream\'s timer is set for the next message\'s time', () => {
+  const hub = new ReloadedHub({ id: 't', name: 'Test', host: '127.0.0.1', port: 1, game: 'reloaded', delaySeconds: 10 }, {
+    playerName: 'TV', log: () => {},
+  });
+  const set = [];
+  hub.setTimer = (name, ms, fn) => { set.push({ name, ms, fn }); };
+  hub.state = 'live';
+  hub.flushWhenDue();
+  assert.equal(set.at(-1).ms, 100);             // nothing held back: looked at again later
+  const at = Date.now();
+  const item = (ms) => ({ at: at + ms, sample: { round: 1 } });
+  hub.queue = [item(-20), item(-5), item(60_000)];
+  set.at(-1).fn();
+  assert.equal(hub.queue.length, 1);            // what was due went out
+  assert.equal(set.at(-1).ms, 100);
+  hub.queue = [item(-20), item(50)];
+  set.at(-1).fn();
+  assert.ok(set.at(-1).ms <= 50, `${set.at(-1).ms} ms`);
+  const n = set.length;
+  hub.state = 'idle';                           // left: no timer goes on
+  set.at(-1).fn();
+  assert.equal(set.length, n);
 });
 
 test('a hub without a delay has no timer for the delayed stream', () => {

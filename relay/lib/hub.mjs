@@ -23,6 +23,7 @@ const JOIN_RETRY_MS = 3000;
 const JOIN_TIMEOUT_MS = 20_000;
 const SILENCE_MS = 15_000;          // no datagram for this long: the connection is gone
 const CAMERA_MS = 500;              // spectators report their camera twice a second
+const FLUSH_MS = 100;               // how often the delayed stream is looked at while nothing is in it
 const RECONNECT_MS = [5_000, 15_000, 30_000, 60_000];
 const PASSWORD_HOLD_MS = 10_000;    // after a wrong password, no new one for this long
 const TICKS_PER_SECOND = 60;
@@ -405,7 +406,7 @@ export class Hub {
     this.match.ownName = fixedString(ownNewPlayer, 7, NAME_LEN);
     this.match.ownNewPlayer = Buffer.from(ownNewPlayer);
     this.setTimer('camera', CAMERA_MS, () => this.cameraTick(), true);
-    this.setTimer('flush', 20, () => this.flush(), true);
+    if (this.delayMs > 0) this.flushWhenDue();
     this.log(`live in slot ${this.match.own} as "${this.match.ownName}" on ${this.match.map}`);
     if (this.recordings) this.startRecording(Date.now());
     // with a delay, viewers start once the delayed stream has caught up with the state
@@ -437,6 +438,16 @@ export class Hub {
     if (Date.now() - this.lastHeard > SILENCE_MS) { this.fail('the server stopped sending'); return; }
     this.directorTick();
     this.sendCamera();
+  }
+
+  // The delayed stream goes out as it came in: a timer to the next item's time, not a beat of
+  // its own, which would bunch the ticks up. FLUSH_MS at most, as a follow can go in ahead.
+  flushWhenDue() {
+    const wait = this.queue.length ? this.queue[0].at - Date.now() : FLUSH_MS;
+    this.setTimer('flush', Math.min(Math.max(wait, 1), FLUSH_MS), () => {
+      this.flush();
+      if (this.state === 'live') this.flushWhenDue();
+    });
   }
 
   flush() {

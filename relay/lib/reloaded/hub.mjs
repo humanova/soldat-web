@@ -39,7 +39,6 @@ const JOIN_TIMEOUT_MS = 20_000;
 const SILENCE_MS = 15_000;       // nothing heard for this long: the connection is gone
 const QUERY_EVERY_MS = 15_000;
 const KEYS_MS = 250;             // how often the viewers' need of a whole snapshot is looked at
-const QUIET_FLUSH_MS = 100;      // the delayed stream's timer, for while the server sends nothing
 const KEY_AGAIN_MS = 1500;
 const KEY_DELAYED_MS = 3000;
 const KEY_WAIT_MS = 60_000;      // a viewer still without the stream after this has given up
@@ -184,10 +183,7 @@ export class ReloadedHub extends Hub {
     this.error = '';
     this.knownPassword = this.password;
     this.clearTimer('join');
-    // the delayed stream goes out as the server's messages come in (heard), 60 a second,
-    // rather than on a timer of its own as often; this one only keeps it going while the
-    // server is quiet
-    if (this.delayMs > 0) this.setTimer('flush', QUIET_FLUSH_MS, () => this.flush(), true);
+    if (this.delayMs > 0) this.flushWhenDue();
     this.setTimer('keys', KEYS_MS, () => this.keysTick(), true);
     this.setTimer('director', PICK_MS, () => this.directorTick(), true);
     this.log(`live in slot ${this.slot} on ${this.client.mapName}`);
