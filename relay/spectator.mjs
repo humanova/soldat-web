@@ -335,7 +335,8 @@ async function listServers(fresh) {
     const e = h.query ? reloadedEntry(await h.query()) : fromLobby.get(h.cfg.id);
     const bots = e ? e.NumBots || 0 : 0;
     // who plays: the hub's own roster while it watches (with teams), else the lobby's names
-    let names = info.names ?? (e && e.NumPlayers > 0
+    // (it has none of a Reloaded server's)
+    let names = info.names ?? (e && !h.query && e.NumPlayers > 0
       ? (await lobbyPlayers(e.IP, e.Port))?.map((name) => ({ name })) ?? null
       : null);
     let players = info.players ?? (e ? e.NumPlayers : null);
