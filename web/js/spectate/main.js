@@ -1247,16 +1247,16 @@ function addChat(c) {
   chatLines.push(c);
   if (chatLines.length > 150) chatLines.shift();
   if ($('chat').hidden) { $('chat-btn').querySelector('.unread').hidden = false; return; }
-  appendChat(c);
+  pushLine($('chat'), chatLine(c), 150);
 }
 // like the game's console: [Name] text, team chat and radio in its team chat colour
-function appendChat(c) {
+function chatLine(c) {
   const li = el('li', 'line' + (c.kind === 3 ? ' server' : c.kind === 1 || c.kind === 2 ? ' team' : ''));
   if (c.kind === 1 || c.kind === 2) li.append(c.kind === 1 ? '(TEAM) ' : '(RADIO) ');
   const who = el('b', '', `[${c.kind === 3 ? 'Server' : c.name}]`);
   if (c.kind !== 3) who.style.color = c.team === 5 ? 'var(--muted)' : teamColor({ team: c.team }, true);
   li.append(who, ' ', c.text);
-  pushLine($('chat'), li, 150);
+  return li;
 }
 function toggleChat(open = $('chat').hidden) {
   $('chat').hidden = !open;
@@ -1265,12 +1265,16 @@ function toggleChat(open = $('chat').hidden) {
   savePrefs();
   if (open) {
     $('chat-btn').querySelector('.unread').hidden = true;
-    $('chat-lines').textContent = '';
-    $('chat').classList.toggle('has-lines', chatLines.length > 0);
-    for (const c of chatLines) appendChat(c);
-    const scroll = $('chat').querySelector('.chat-scroll');
-    scroll.scrollTop = scroll.scrollHeight;
+    fillLines($('chat'), chatLines.map(chatLine));
   }
+}
+
+// a chat box's lines all at once (one by one, pushLine has the page laid out for each)
+function fillLines(box, lines) {
+  box.querySelector('.chat-lines').replaceChildren(...lines);
+  box.classList.toggle('has-lines', lines.length > 0);
+  const scroll = box.querySelector('.chat-scroll');
+  scroll.scrollTop = scroll.scrollHeight;
 }
 
 // a chat box: its lines, kept scrolled to the newest unless the viewer scrolled up
@@ -1315,13 +1319,9 @@ function tvLine(l) {
 }
 
 function fillTv(box, rooms) {
-  box.querySelector('.chat-lines').textContent = '';
   box.querySelector('.chat-empty').textContent = !tv.online ? 'Connecting to the chat...'
     : rooms.length ? 'Nobody said anything in the last 10 minutes.' : 'Tick a channel to see its chat.';
-  box.classList.remove('has-lines');
-  for (const l of tv.merged(rooms)) pushLine(box, tvLine(l));
-  const scroll = box.querySelector('.chat-scroll');
-  scroll.scrollTop = scroll.scrollHeight;
+  fillLines(box, tv.merged(rooms).slice(-300).map(tvLine));
 }
 const renderTv = () => { if (watching && !$('tvchat').hidden) fillTv($('tvchat'), tvRooms()); };
 const renderGuideChat = () => fillTv(guideChat, [null]);
