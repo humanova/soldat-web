@@ -72,8 +72,8 @@ export function makeAuth({ clientId, clientSecret, secret, publicUrl, minAgeDays
     const [state, ret] = cookie(req, STATE_COOKIE).split('.');
     setCookie(res, STATE_COOKIE, '', 0, '/auth');
     const to = localPath(ret ? Buffer.from(ret, 'base64url').toString() : '/');
-    const got = url.searchParams.get('state') || '';
-    if (!state || got.length !== state.length || !crypto.timingSafeEqual(Buffer.from(got), Buffer.from(state))) {
+    const want = Buffer.from(state), got = Buffer.from(url.searchParams.get('state') || '');
+    if (!state || got.length !== want.length || !crypto.timingSafeEqual(got, want)) {
       back(res, to, 'failed');
       return;
     }
