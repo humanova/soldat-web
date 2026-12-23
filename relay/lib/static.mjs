@@ -13,7 +13,7 @@ const MIME = {
   '.xml': 'application/xml; charset=utf-8', '.ico': 'image/x-icon',
 };
 const COMPRESSIBLE = new Set(['.html', '.js', '.mjs', '.css', '.json', '.wasm', '.smod', '.ttf', '.bmp', '.pms', '.txt', '.svg', '.xml', '.ico']);
-const gzCache = new Map();
+const gzCache = new Map();  // file -> { etag, gz }, its newest version
 
 // `file` as the body of res, through `through` (a gunzip) if given; it is closed too when the
 // client goes before its end (which a plain pipe leaves open for good)
@@ -49,7 +49,6 @@ export function serveStatic(ROOT, req, res, opts = {}) {
     if (req.headers['if-none-match'] === etag) { res.writeHead(304, headers).end(); return; }
     const gzipOk = /\bgzip\b/.test(req.headers['accept-encoding'] || '') && COMPRESSIBLE.has(ext) && st.size > 1024;
     if (gzipOk) {
-      const key = file + etag;
       const send = (buf) => {
         headers['Content-Encoding'] = 'gzip';
         headers['Content-Length'] = buf.length;
@@ -57,12 +56,13 @@ export function serveStatic(ROOT, req, res, opts = {}) {
         res.writeHead(200, headers);
         res.end(req.method === 'HEAD' ? undefined : buf);
       };
-      if (gzCache.has(key)) { send(gzCache.get(key)); return; }
+      const cached = gzCache.get(file);
+      if (cached && cached.etag === etag) { send(cached.gz); return; }
       fs.readFile(file, (e2, data) => {
         if (e2) { res.writeHead(500).end(); return; }
         zlib.gzip(data, { level: 6 }, (e3, gz) => {
           if (e3) { res.writeHead(500).end(); return; }
-          if (gz.length < 256 * 1024 * 1024) gzCache.set(key, gz);
+          if (gz.length < 256 * 1024 * 1024) gzCache.set(file, { etag, gz });
           send(gz);
         });
       });
