@@ -189,7 +189,7 @@ export class VFS {
     if (!this.db || this.dirty.size === 0) return;
     const paths = [...this.dirty];
     this.dirty.clear();
-    await new Promise((resolve) => {
+    const write = () => new Promise((resolve) => {
       const tx = this.db.transaction(STORE, 'readwrite');
       const store = tx.objectStore(STORE);
       for (const p of paths) {
@@ -202,6 +202,16 @@ export class VFS {
       tx.onerror = resolve;
       tx.onabort = resolve;
     });
+    try {
+      await write();
+    } catch (_) {
+      // the browser closed the database under a page in the background: once more over a new
+      // connection; without one the files stay in memory
+      try {
+        await this.openDB();
+        if (this.db) await write();
+      } catch (e) { console.warn('files not saved', e); }
+    }
   }
 
   markDirtyTree(path, node) {
