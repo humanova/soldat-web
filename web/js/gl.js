@@ -290,6 +290,7 @@ export function createGL(rt, getContext) {
       ctx().texSubImage2D(target, level, x, y, w, h, format, type,
         imageData(w, h, format, type, ptr));
     },
+    glScissor: (x, y, w, h) => ctx().scissor(x, y, w, h),
     glStencilFunc: (func, ref, mask) => ctx().stencilFunc(func, ref, mask),
     glStencilMask: (mask) => ctx().stencilMask(mask),
     glStencilOp: (fail, zfail, zpass) => ctx().stencilOp(fail, zfail, zpass),

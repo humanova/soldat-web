@@ -187,6 +187,7 @@ type
   TglUseProgram = procedure(programObj: GLhandle); cdecl;
   TglVertexAttribPointer = procedure(index: GLuint; size: GLint; _type: GLenum; normalized: GLboolean; stride: GLsizei; const _pointer: PGLvoid); cdecl;
   TglVertexPointer = procedure(size: GLint; _type: GLenum; stride: GLsizei; const _pointer: PGLvoid); cdecl;
+  TglScissor = procedure(x, y: GLint; width, height: GLsizei); cdecl;
   TglViewport = procedure(x: GLint; y: GLint; width: GLsizei; height: GLsizei); cdecl;
   TglBindFramebufferEXT = procedure(target: GLenum; framebuffer: GLuint); cdecl;
   TglDeleteFramebuffersEXT = procedure(n: GLsizei; const framebuffers: PGLuint); cdecl;
@@ -259,6 +260,7 @@ var
   glUseProgram: TglUseProgram;
   glVertexAttribPointer: TglVertexAttribPointer;
   glVertexPointer: TglVertexPointer;
+  glScissor: TglScissor;
   glViewport: TglViewport;
   glBindFramebufferEXT: TglBindFramebufferEXT;
   glDeleteFramebuffersEXT: TglDeleteFramebuffersEXT;
@@ -400,6 +402,8 @@ procedure imp_glVertexAttribPointer(index: GLuint; size: GLint; _type: GLenum; n
 procedure js_glVertexAttribPointer(index: GLuint; size: GLint; _type: GLenum; normalized: GLboolean; stride: GLsizei; const _pointer: PGLvoid); cdecl; begin imp_glVertexAttribPointer(index, size, _type, normalized, stride, _pointer); end;
 procedure imp_glVertexPointer(size: GLint; _type: GLenum; stride: GLsizei; const _pointer: PGLvoid); cdecl; external 'gl' name 'glVertexPointer';
 procedure js_glVertexPointer(size: GLint; _type: GLenum; stride: GLsizei; const _pointer: PGLvoid); cdecl; begin imp_glVertexPointer(size, _type, stride, _pointer); end;
+procedure imp_glScissor(x, y: GLint; width, height: GLsizei); cdecl; external 'gl' name 'glScissor';
+procedure js_glScissor(x, y: GLint; width, height: GLsizei); cdecl; begin imp_glScissor(x, y, width, height); end;
 procedure imp_glViewport(x: GLint; y: GLint; width: GLsizei; height: GLsizei); cdecl; external 'gl' name 'glViewport';
 procedure js_glViewport(x: GLint; y: GLint; width: GLsizei; height: GLsizei); cdecl; begin imp_glViewport(x, y, width, height); end;
 
@@ -469,6 +473,7 @@ begin
   glUseProgram := @js_glUseProgram;
   glVertexAttribPointer := @js_glVertexAttribPointer;
   glVertexPointer := @js_glVertexPointer;
+  glScissor := @js_glScissor;
   glViewport := @js_glViewport;
   Result := True;
 end;

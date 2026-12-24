@@ -56,7 +56,7 @@ procedure RenderSilhouettes;
 implementation
 
 uses
-  Math, Vector, Constants, Weapons, Util, Game, Sprites, Things, Bullets, Client, ClientGame,
+  Types, Math, Vector, Constants, Weapons, Util, Game, Sprites, Things, Bullets, Client, ClientGame,
   GameRendering, MapGraphics, GostekGraphics;
 
 const
@@ -432,32 +432,79 @@ begin
         Exit(True);
 end;
 
+// The pixels a player is drawn within, its gun and its hair too (as GfxScissor has them, from
+// the bottom left). False: it is out of view.
+function PlayerPixels(i: Integer; out r: TRect): Boolean;
+const
+  ROOM = 64;  // the world's units past its points
+var
+  k: Integer;
+  x0, x1, y0, y1, w, h: Single;
+begin
+  with Sprite[i].Skeleton do
+  begin
+    x0 := Pos[1].X;
+    x1 := x0;
+    y0 := Pos[1].Y;
+    y1 := y0;
+    for k := 2 to 24 do  // those of its chain and its hair too
+    begin
+      x0 := Min(x0, Pos[k].X);
+      x1 := Max(x1, Pos[k].X);
+      y0 := Min(y0, Pos[k].Y);
+      y1 := Max(y1, Pos[k].Y);
+    end;
+  end;
+  // the view, as RenderGameFrame places it
+  w := exp(r_zoom.Value) * GameWidth;
+  h := exp(r_zoom.Value) * GameHeight;
+  x0 := EnsureRange((x0 - ROOM - CameraX) / w + 0.5, 0, 1);
+  x1 := EnsureRange((x1 + ROOM - CameraX) / w + 0.5, 0, 1);
+  y0 := EnsureRange((y0 - ROOM - CameraY) / h + 0.5, 0, 1);
+  y1 := EnsureRange((y1 + ROOM - CameraY) / h + 0.5, 0, 1);
+  r.Left := Floor(x0 * RenderWidth);
+  r.Right := Ceil(x1 * RenderWidth);
+  r.Bottom := Floor((1 - y1) * RenderHeight);
+  r.Top := Ceil((1 - y0) * RenderHeight);
+  Result := (r.Right > r.Left) and (r.Top > r.Bottom);
+end;
+
 procedure RenderSilhouettes;
 var
   i, n: Integer;
   Hidden: array[1..MAX_SPRITES] of Boolean;
+  Pixels: array[1..MAX_SPRITES] of TRect;
 begin
   if not spec_silhouettes.Value or (MapGfx.VertexBuffer = nil) or (Length(MapGfx.CoverBoxes) = 0) then
     Exit;
-  // only the players at some cover (most frames: none, and nothing is done)
+  // only the players in view at some cover (most frames: none, and nothing is done)
   n := 0;
   for i := 1 to MAX_SPRITES do
   begin
     Hidden[i] := Sprite[i].Active and not Sprite[i].DeadMeat and Sprite[i].IsNotSpectator and
-      not (sv_realisticmode.Value and (Sprite[i].Visible = 0)) and AtCover(i);
+      not (sv_realisticmode.Value and (Sprite[i].Visible = 0)) and
+      PlayerPixels(i, Pixels[i]) and AtCover(i);
     if Hidden[i] then
       Inc(n);
   end;
   if (n = 0) or not GfxStencilClear then
     Exit;
 
-  // where the front scenery covers: only its solid parts, and nothing is drawn
+  // where the front scenery covers: only its solid parts, and nothing is drawn. Only round
+  // those players: a map's scenery can cover the whole view many times over
   GfxStencil(GFX_STENCIL_MARK);
   GfxFlat(1, RGBA(0, 0), 0.5);
-  if Length(MapGfx.Cover) > 0 then
-    GfxDraw(MapGfx.VertexBuffer, @MapGfx.Cover[0], Length(MapGfx.Cover));
-  RenderProps(1);
-  RenderProps(2);
+  for i := 1 to MAX_SPRITES do
+    if Hidden[i] then
+    begin
+      with Pixels[i] do
+        GfxScissor(Left, Bottom, Right - Left, Top - Bottom);
+      if Length(MapGfx.Cover) > 0 then
+        GfxDraw(MapGfx.VertexBuffer, @MapGfx.Cover[0], Length(MapGfx.Cover));
+      RenderProps(1);
+      RenderProps(2);
+    end;
+  GfxScissorOff;
 
   // those players there, flat in their team's colour
   GfxStencil(GFX_STENCIL_INSIDE);

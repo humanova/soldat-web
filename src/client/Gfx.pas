@@ -206,6 +206,8 @@ type
 function GfxStencilClear: Boolean;  // False: there is no stencil buffer
 procedure GfxStencil(Mode: TGfxStencil);
 procedure GfxFlat(Flat: Single; Color: TGfxColor; AlphaRef: Single);
+procedure GfxScissor(x, y, w, h: Integer);  // draws only there (from the bottom left)
+procedure GfxScissorOff;
 {$ENDIF}
 
 // pseudo constructors
@@ -1044,6 +1046,17 @@ begin
   glUniform1f(GfxContext.AlphaRefLoc, AlphaRef);
   glUniform1f(GfxContext.FlatLoc, Flat);
   glUniform4f(GfxContext.FlatColorLoc, a * Color.r / 255, a * Color.g / 255, a * Color.b / 255, a);
+end;
+
+procedure GfxScissor(x, y, w, h: Integer);
+begin
+  glEnable(GL_SCISSOR_TEST);
+  glScissor(x, y, w, h);
+end;
+
+procedure GfxScissorOff;
+begin
+  glDisable(GL_SCISSOR_TEST);
 end;
 {$ENDIF}
 
