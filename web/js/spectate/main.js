@@ -3043,7 +3043,10 @@ let started = null;
 function load171() {
   if (!started) {
     started = startGame();
-    started.catch((e) => console.error(e));
+    started.catch((e) => {
+      console.error(e);
+      if (!game.module) started = null;  // not downloaded: the next match tries again
+    });
   }
   return started;
 }
