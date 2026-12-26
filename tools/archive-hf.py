@@ -52,7 +52,7 @@ configs:
 Official Soldat matchmaking matches: the Gather servers' games
 [Soldat TV](https://soldat.live) recorded while someone was watching, so some matches are
 missing and some start late. A match is listed on [soldat.live/stats](https://soldat.live/stats/)
-and watchable there for its first 120 days; all of them stay here.
+and watchable there for its first 60 days; all of them stay here.
 
 The two games' recordings are apart, and their demos do not play in each other:
 
