@@ -93,7 +93,7 @@ export class SoldatRuntime {
     return out;
   }
 
-  async load({ base = '', wasm: wasmFile = 'soldat.wasm', onStatus = () => {} } = {}) {
+  async load({ base = '', wasm: wasmFile = 'soldat.wasm', font: fontUrl = base + 'play-regular.ttf', onStatus = () => {} } = {}) {
     onStatus('Opening local storage...');
     await this.vfs.load();
     this.vfs.mkdirp('/user');
@@ -107,7 +107,7 @@ export class SoldatRuntime {
         .catch(() => this.fetchBytes(base + wasmFile, wasmFile).then(b => WebAssembly.compile(b))),
       this.fetchBytes(base + 'soldat.smod', 'soldat.smod', (got, total) =>
         onStatus(`Downloading game data... ${Math.round(got / 1048576)}${total ? ' / ' + Math.round(total / 1048576) : ''} MB`)),
-      this.fetchBytes(base + 'play-regular.ttf', 'font'),
+      this.fetchBytes(fontUrl, 'font'),
       fetch(base + 'assets/index.json').then(r => (r.ok ? r.json() : [])).catch(() => []),
     ]);
     this.assetBase = new URL(base + 'assets/', location.href).href;

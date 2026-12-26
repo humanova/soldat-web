@@ -14,6 +14,8 @@ import { pickMaps, renameMaps, shownMap } from './old-maps.js';
 import { countHighlights, rateMatch, ratingText, weaponName, HIGHLIGHT_TYPES } from './highlights.js';
 import { directDemo, DIRECTOR_VERSION } from './director.js';
 
+// where this script's own files are: /v/<version>/ from the relay (kept by browsers for good), or web/ itself
+const PAGE_FILES = new URL('../../', import.meta.url).href;
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const debug = params.has('debug');
@@ -1512,7 +1514,7 @@ async function trimPicture(url) {
 
 // the game's interface pictures the page shows (web/gfx: soldat.smod's interface-gfx guns and
 // grenades), there for a Soldat Reloaded match too, with no 1.7.1 game loaded
-const interfacePicture = (file) => `/gfx/${file}.png`;
+const interfacePicture = (file) => `${PAGE_FILES}gfx/${file}.png`;
 
 let cardKey = '';
 function renderCard(s) {
@@ -2713,7 +2715,7 @@ function renderOpened() {
 const introDate = (intro) => new Date(intro.released + 'T12:00:00');
 
 async function fetchIntro(intro) {
-  const res = await fetch('intros/' + intro.file);
+  const res = await fetch(PAGE_FILES + 'intros/' + intro.file);
   if (!res.ok) throw new Error(`The intro demo of Soldat ${intro.versions} could not be loaded (${res.status}).`);
   return new File([await res.blob()], intro.file, { lastModified: introDate(intro).getTime() });
 }
@@ -3024,6 +3026,7 @@ async function startGame() {
   await game.load({
     base: '',
     wasm: 'soldat-spectate.wasm',
+    font: PAGE_FILES + 'play-regular.ttf',
     onStatus: (s) => {
       const m = s.match(/(\d+) \/ (\d+) MB/);
       text.textContent = m ? `Tuning in... ${m[1]} of ${m[2]} MB` : 'Tuning in...';

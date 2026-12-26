@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import { createHash } from 'node:crypto';
 import { pipeline } from 'node:stream';
 
 const MIME = {
@@ -20,6 +21,26 @@ const gzCache = new Map();  // file -> { etag, gz }, its newest version
 export function sendFile(res, file, ...through) {
   if (res.destroyed) return;
   pipeline([fs.createReadStream(file), ...through, res], () => {});
+}
+
+// The page's own files (`entries`: files and folders of ROOT) as they are now: their paths, and one
+// version for all of them, which changes with any of them. Under /v/<version>/ they can be kept for
+// good; a module's imports and a stylesheet's pictures are relative, so they get the version too.
+export function assetVersion(ROOT, entries) {
+  const files = new Set();
+  const hash = createHash('sha1');
+  const add = (p) => {
+    let st;
+    try { st = fs.statSync(path.join(ROOT, p)); } catch (_) { return; }
+    if (st.isDirectory()) {
+      for (const name of fs.readdirSync(path.join(ROOT, p)).sort()) add(p + '/' + name);
+    } else {
+      files.add(p);
+      hash.update(`${p}:${st.size}:${st.mtimeMs}\n`);
+    }
+  };
+  for (const e of entries) add('/' + e);
+  return { files, version: hash.digest('hex').slice(0, 10) };
 }
 
 // opts.index: file served for "/" (default index.html); opts.hidden: paths that are not served;

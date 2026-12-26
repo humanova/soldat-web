@@ -53,7 +53,7 @@ import net from 'node:net';
 import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
 import { log, makeArg, originChecker, clientIpOf, requestUrl } from './lib/util.mjs';
-import { serveStatic, sendFile } from './lib/static.mjs';
+import { serveStatic, sendFile, assetVersion } from './lib/static.mjs';
 import { acceptWebSocket, wsFrame } from './lib/ws.mjs';
 import { proxyFiles } from './lib/files.mjs';
 import { Hub } from './lib/hub.mjs';
@@ -424,18 +424,36 @@ function serveDemo(req, res, id, ext) {
 // spectate.html as `edit` changes it (`kind` names the edit), built once per version of the file;
 // status: the answer's (404: the page, saying what is not here)
 const pages = new Map();  // kind -> { etag, html, gz }
+
+// what the page loads under /v/<version>/ (lib/static.mjs assetVersion), kept by browsers and
+// Cloudflare for good. The game's own files (soldat.smod, the .wasm) keep their addresses: one
+// changed script would have everybody download those 13 MB again.
+const ASSETS = ['js', 'gfx', 'intros', 'spectate.css', 'flags.png', 'play-regular.ttf', 'soldat-icon.png'];
+const versioned = (html, version) =>
+  html.replace(/\b(href|src)="(spectate\.css|js\/spectate\/main\.js|soldat-icon\.png)"/g, `$1="v/${version}/$2"`);
+function serveVersioned(req, res, version, file) {
+  const now = assetVersion(ROOT, ASSETS);
+  if (!now.files.has(file) || HIDDEN.has(file)) {
+    res.writeHead(404, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' }).end('not found');
+    return;
+  }
+  // (a page opened before an update asks for the old version: it gets the file there is, not kept)
+  serveStatic(ROOT, req, res, { file, headers: {
+    'Cache-Control': version === now.version ? 'public, max-age=31536000, immutable' : 'no-store' } });
+}
 function servePage(req, res, kind, edit, status = 200) {
   const file = path.join(ROOT, 'spectate.html');
   fs.stat(file, (err, st) => {
     if (err) { res.writeHead(404, { 'Content-Type': 'text/plain' }).end('not found'); return; }
-    const etag = `"${kind}-${st.size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}"`;
+    const { version } = assetVersion(ROOT, ASSETS);
+    const etag = `"${kind}-${st.size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}-${version}"`;
     const headers = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache',
-      'X-Content-Type-Options': 'nosniff', Vary: 'Accept-Encoding' };
+      'Cross-Origin-Resource-Policy': 'same-origin', 'X-Content-Type-Options': 'nosniff', Vary: 'Accept-Encoding' };
     if (status === 200) headers.ETag = etag;
     if (status === 200 && req.headers['if-none-match'] === etag) { res.writeHead(304, headers).end(); return; }
     let page = pages.get(kind);
     if (!page || page.etag !== etag) {
-      const html = edit(fs.readFileSync(file, 'utf8'));
+      const html = versioned(edit(fs.readFileSync(file, 'utf8')), version);
       page = { etag, html: Buffer.from(html), gz: zlib.gzipSync(html) };
       pages.set(kind, page);
     }
@@ -471,7 +489,7 @@ function serveDemoPage(req, res) {
 // game coming first (js/spectate/main.js load171)
 function servePageFor(req, res, game) {
   if (game === 'reloaded') servePage(req, res, 'reloaded', (html) => html.replace('<html lang="en">', '<html lang="en" data-game="reloaded">'));
-  else serveStatic(ROOT, req, res, { file: '/spectate.html' });
+  else servePage(req, res, 'tv', (html) => html);
 }
 
 const server = http.createServer((req, res) => {
@@ -495,6 +513,9 @@ const server = http.createServer((req, res) => {
     serveDemo(req, res, demo[1], demo[2]);
     return;
   }
+  const asset = /^\/v\/([0-9a-f]{10})(\/.+)$/.exec(url.pathname);
+  if (asset) { serveVersioned(req, res, asset[1], asset[2]); return; }
+  if (url.pathname === '/') { servePage(req, res, 'tv', (html) => html); return; }
   // a recorded match: /replay?id=<demo>; one not here (gone to Hugging Face, or never) a 404, the
   // page saying so, or search engines keep its address as an empty page
   if (url.pathname === '/replay') {
@@ -532,7 +553,7 @@ const server = http.createServer((req, res) => {
   const id = url.pathname.slice(1);
   if (hubs.has(id)) { servePageFor(req, res, hubs.get(id).cfg.game); return; }
   if (url.pathname === '/llms.txt') { serveStatic(ROOT, req, res, { file: '/llms-tv.txt' }); return; }
-  serveStatic(ROOT, req, res, { index: 'spectate.html', hidden: HIDDEN });
+  serveStatic(ROOT, req, res, { hidden: HIDDEN });
 });
 
 server.on('upgrade', (req, socket, head) => {
